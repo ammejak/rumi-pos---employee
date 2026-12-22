@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Jagung Cawan POS & Daily Profit Logger</title>
+  <title>RUMI POS EMPLOYEE</title>
   <!-- iOS Standalone & PWA Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Jagung POS" />
+  <meta name="apple-mobile-web-app-title" content="RUMI POS EMPLOYEE" />
   <meta name="theme-color" content="#FFFBEB" />
   <!-- Warm Golden-Amber Sweet Corn Cup SVG Icon & iOS Touch Icon -->
   <link id="favicon-svg" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FBBF24'/%3E%3Cstop offset='55%25' stop-color='%23F59E0B'/%3E%3Cstop offset='100%25' stop-color='%23D97706'/%3E%3C/linearGradient%3E%3ClinearGradient id='cup' x1='0%25' y1='0%25' x2='0%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23FFFBEB'/%3E%3Cstop offset='100%25' stop-color='%23FEF3C7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='42' fill='url(%23bg)'/%3E%3Ccircle cx='90' cy='70' r='36' fill='%23FEF08A' opacity='0.35'/%3E%3Ccircle cx='72' cy='68' r='13' fill='%23FDE047' stroke='%231C1917' stroke-width='4'/%3E%3Ccircle cx='90' cy='60' r='15' fill='%23FACC15' stroke='%231C1917' stroke-width='4'/%3E%3Ccircle cx='108' cy='68' r='13' fill='%23FDE047' stroke='%231C1917' stroke-width='4'/%3E%3Ccircle cx='80' cy='76' r='12' fill='%23FBBF24' stroke='%231C1917' stroke-width='4'/%3E%3Ccircle cx='100' cy='76' r='12' fill='%23FBBF24' stroke='%231C1917' stroke-width='4'/%3E%3Cpath d='M52 78 H128 L116 144 C115 150 110 154 104 154 H76 C70 154 65 150 64 144 Z' fill='url(%23cup)' stroke='%231C1917' stroke-width='5' stroke-linejoin='round'/%3E%3Crect x='46' y='70' width='88' height='12' rx='6' fill='%23FFFFFF' stroke='%231C1917' stroke-width='5'/%3E%3Crect x='64' y='98' width='52' height='28' rx='9' fill='%230F172A'/%3E%3Ctext x='90' y='117' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='16' fill='%23FBBF24'%3E8oz%3C/text%3E%3C/svg%3E" />
@@ -88,7 +88,7 @@
           <i class="ph-fill ph-grains text-xl"></i>
         </div>
         <div class="min-w-0">
-          <h1 id="header-stall-name" class="text-xs font-extrabold tracking-tight text-stone-900 truncate">Jagung Cawan POS</h1>
+          <h1 id="header-stall-name" class="text-xs font-extrabold tracking-tight text-stone-900 truncate">RUMI POS EMPLOYEE</h1>
           <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
             <span id="sync-status-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-white text-stone-600 border border-amber-200">
               <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-stone-400"></span>
@@ -1930,7 +1930,7 @@
     function applyStallBranding() {
       const nameEl = document.getElementById('header-stall-name');
       if (nameEl) {
-        nameEl.textContent = config.stallName || DEFAULT_CONFIG.stallName;
+        nameEl.textContent = 'RUMI POS EMPLOYEE';
       }
     }
 
@@ -5726,8 +5726,8 @@ Object.assign(window, {
       const buildManifest = (iconUrl, iconType) => {
         if (!manifestLink) return;
         const manifestObj = {
-          name: 'Jagung Cawan POS & Daily Profit Logger',
-          short_name: 'Jagung POS',
+          name: 'RUMI POS EMPLOYEE',
+          short_name: 'RUMI POS EMPLOYEE',
           description: 'Mobile-first POS, customer queue, restock OCR & daily profit logger for 8 oz Jagung Cawan.',
           start_url: './',
           display: 'standalone',
