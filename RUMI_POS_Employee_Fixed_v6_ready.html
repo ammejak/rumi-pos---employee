@@ -5109,16 +5109,32 @@ function recalculateAllMetrics() {
       }
     }
 
-    async function pullFromFirebaseRest() {
+    let firebaseWsActive = false;
+    let restIdleStreak = 0;
+
+    async function pullFromFirebaseRest(forceFull = false) {
       const baseUrl = (config.firebaseUrl || '').trim().replace(/\/+$/, '');
       if (!baseUrl) return false;
       const room = (config.firebaseRoom || 'stall-main').trim().replace(/[^a-zA-Z0-9_-]/g, '-') || 'stall-main';
-      const endpoint = `${baseUrl}/jagung_cawan_rooms/${encodeURIComponent(room)}.json`;
+      const roomBase = `${baseUrl}/jagung_cawan_rooms/${encodeURIComponent(room)}`;
 
       try {
-        const res = await fetch(endpoint, { cache: 'no-store' });
+        // Lightweight ~15-byte timestamp check avoids downloading full room JSON when nothing changed
+        if (!forceFull && lastKnownCloudTimestamp) {
+          const tsRes = await fetch(`${roomBase}/updatedAt.json`, { cache: 'no-store' });
+          if (tsRes.ok) {
+            const remoteTs = await tsRes.json();
+            if (remoteTs && String(remoteTs) === String(lastKnownCloudTimestamp)) {
+              restIdleStreak = Math.min(10, restIdleStreak + 1);
+              updateSyncStatusUI('synced', 'Live Synced');
+              return true;
+            }
+          }
+        }
+        const res = await fetch(`${roomBase}.json`, { cache: 'no-store' });
         if (!res.ok) return false;
         const data = await res.json();
+        restIdleStreak = 0;
         if (data && typeof data === 'object') {
           applyRemotePayload(data);
         } else {
@@ -5133,20 +5149,33 @@ function recalculateAllMetrics() {
       }
     }
 
+    function stopRestAutoSyncLoop() {
+      if (restSyncInterval) {
+        clearTimeout(restSyncInterval);
+        clearInterval(restSyncInterval);
+        restSyncInterval = null;
+      }
+    }
+
     function startRestAutoSyncLoop() {
-      if (restSyncInterval) clearInterval(restSyncInterval);
-      // Immediately pull on startup via REST API (bypasses WebSocket blocks & file:// CORS restrictions)
-      pullFromFirebaseRest();
-      // Keep polling every 4 seconds so multi-device changes stay automatically synced even if WebSockets are blocked
-      restSyncInterval = setInterval(() => {
-        if (!isApplyingRemoteUpdate && navigator.onLine !== false) {
-          pullFromFirebaseRest();
-        }
-      }, 4000);
+      stopRestAutoSyncLoop();
+      // Adaptive REST fallback only when WebSocket is not active (30s active, 90s idle; paused when tab hidden)
+      const scheduleNext = () => {
+        const delayMs = restIdleStreak >= 3 ? 90000 : 30000;
+        restSyncInterval = setTimeout(async () => {
+          if (!firebaseWsActive && !isApplyingRemoteUpdate && !document.hidden && navigator.onLine !== false) {
+            await pullFromFirebaseRest(false);
+          }
+          if (!firebaseWsActive) scheduleNext();
+        }, delayMs);
+      };
+      scheduleNext();
     }
 
     function initFirebaseLiveSync() {
       detachFirebaseListener();
+      firebaseWsActive = false;
+      restIdleStreak = 0;
       const baseUrl = (config.firebaseUrl || '').trim().replace(/\/+$/, '');
       if (!baseUrl) {
         updateSyncStatusUI('local', 'Local Only');
@@ -5155,8 +5184,7 @@ function recalculateAllMetrics() {
       const room = (config.firebaseRoom || 'stall-main').trim().replace(/[^a-zA-Z0-9_-]/g, '-') || 'stall-main';
 
       updateSyncStatusUI('syncing', 'Connecting...');
-      // Always start instant REST auto-sync immediately so startup & refresh never require manual clicks
-      startRestAutoSyncLoop();
+      let wsStarted = false;
 
       if (typeof firebase !== 'undefined' && firebase.initializeApp && firebase.database) {
         try {
@@ -5169,6 +5197,9 @@ function recalculateAllMetrics() {
           firebaseDbRef = db.ref('jagung_cawan_rooms/' + room);
 
           firebaseListenerFn = (snapshot) => {
+            // WebSocket is live — stop redundant REST polling to save >99% Firebase download bandwidth
+            firebaseWsActive = true;
+            stopRestAutoSyncLoop();
             const data = snapshot.val();
             if (!data || typeof data !== 'object') {
               updateSyncStatusUI('synced', 'Live Synced');
@@ -5181,12 +5212,25 @@ function recalculateAllMetrics() {
           };
 
           firebaseDbRef.on('value', firebaseListenerFn, () => {
-            // If WebSocket listener fails, REST loop keeps sync alive automatically
-            pullFromFirebaseRest();
+            firebaseWsActive = false;
+            pullFromFirebaseRest(false);
+            startRestAutoSyncLoop();
           });
+          wsStarted = true;
+          // Fallback to REST only if WebSocket does not deliver initial data within 6 seconds
+          setTimeout(() => {
+            if (!firebaseWsActive) {
+              pullFromFirebaseRest(false);
+              startRestAutoSyncLoop();
+            }
+          }, 6000);
         } catch (e) {
-          pullFromFirebaseRest();
+          wsStarted = false;
         }
+      }
+      if (!wsStarted) {
+        pullFromFirebaseRest(false);
+        startRestAutoSyncLoop();
       }
     }
 
@@ -5222,9 +5266,15 @@ function recalculateAllMetrics() {
         couponEnabled: config.couponEnabled !== false,
         orders,
         buyingList,
-        scannedReceipts,
+        scannedReceipts: (scannedReceipts || []).map(r => {
+          if (!r || typeof r !== 'object') return r;
+          const cp = { ...r };
+          if (typeof cp.imageData === 'string' && cp.imageData.length > 15000) delete cp.imageData;
+          if (typeof cp.photo === 'string' && cp.photo.length > 15000) delete cp.photo;
+          return cp;
+        }),
         shiftHistory,
-        actionLog
+        actionLog: Array.isArray(actionLog) ? actionLog.slice(0, 40) : []
       };
 
       updateSyncStatusUI('syncing', 'Syncing...');
