@@ -2,7 +2,7 @@
 // Network-first for the app shell (so employees always get the latest version
 // when online), cache fallback when offline. Firebase / other cross-origin API
 // calls are never intercepted, so live sync is unaffected.
-const CACHE = 'rumi-pos-employee-v1';
+const CACHE = 'rumi-pos-employee-v2';
 const SHELL = [
   './',
   './index.html',
